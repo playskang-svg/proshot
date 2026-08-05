@@ -6,8 +6,6 @@ import {
   onAuthStateChanged,
   signInWithPopup,
   signOut,
-  signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
 } from "firebase/auth";
 import { auth, googleProvider } from "../lib/firebase";
 
