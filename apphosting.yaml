@@ -1,0 +1,9 @@
+runConfig:
+  cpu: 1
+  memoryMiB: 512
+  maxInstances: 10
+  minInstances: 0
+
+env:
+  - variable: GEMINI_API_KEY
+    secret: GEMINI_API_KEY
