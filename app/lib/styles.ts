@@ -3,15 +3,19 @@ export type CategoryId = "business" | "id" | "fun" | "custom";
 export interface StyleCategory {
   id: CategoryId;
   label: string;
+  labelEn: string;
   emoji: string;
   description: string;
+  descriptionEn: string;
 }
 
 export interface StyleDef {
   id: string;
   category: CategoryId;
   label: string;
+  labelEn: string;
   description: string;
+  descriptionEn: string;
   emoji: string;
   /** English edit instruction sent to the image model */
   prompt: string;
@@ -27,35 +31,43 @@ export const CATEGORIES: StyleCategory[] = [
   {
     id: "business",
     label: "비즈니스",
+    labelEn: "Business & Headshot",
     emoji: "💼",
     description: "이력서·링크드인·사내 프로필용 헤드샷",
+    descriptionEn: "Clean photos for resumes, LinkedIn, & staff badges",
   },
   {
     id: "id",
     label: "증명·여권",
+    labelEn: "Official ID & Passport",
     emoji: "🪪",
     description: "규격에 맞춘 증명사진과 여권사진",
+    descriptionEn: "Compliant passport and official ID photos",
   },
   {
     id: "fun",
     label: "컨셉·재미",
+    labelEn: "Concept & Fun",
     emoji: "🎨",
     description: "SNS를 뒤집을 이색 컨셉 사진",
+    descriptionEn: "Fun retro, K-pop, and magazine editorial portraits",
   },
   {
     id: "custom",
     label: "커스텀",
+    labelEn: "Custom Text Prompt",
     emoji: "✍️",
     description: "원하는 스타일을 직접 글로 설명",
+    descriptionEn: "Describe any custom style in plain text",
   },
 ];
 
 export type BgColor = "white" | "blue" | "gray";
 
-export const BG_COLORS: { id: BgColor; label: string; swatch: string; prompt: string }[] = [
-  { id: "white", label: "흰색", swatch: "#ffffff", prompt: "plain pure white background" },
-  { id: "blue", label: "연한 파랑", swatch: "#cfe4f7", prompt: "solid soft light blue studio background" },
-  { id: "gray", label: "연한 회색", swatch: "#e5e7eb", prompt: "solid light gray studio background" },
+export const BG_COLORS: { id: BgColor; label: string; labelEn: string; swatch: string; prompt: string }[] = [
+  { id: "white", label: "흰색", labelEn: "White", swatch: "#ffffff", prompt: "plain pure white background" },
+  { id: "blue", label: "연한 파랑", labelEn: "Light Blue", swatch: "#cfe4f7", prompt: "solid soft light blue studio background" },
+  { id: "gray", label: "연한 회색", labelEn: "Light Gray", swatch: "#e5e7eb", prompt: "solid light gray studio background" },
 ];
 
 export const STYLES: StyleDef[] = [
@@ -64,7 +76,9 @@ export const STYLES: StyleDef[] = [
     id: "corporate",
     category: "business",
     label: "비즈니스 정장",
+    labelEn: "Business Suit",
     description: "단정한 수트와 셔츠 룩",
+    descriptionEn: "Neat suit & shirt outfit",
     emoji: "👔",
     prompt:
       "Convert the clothing to a clean, professional dark blue business blazer with a white collar shirt and a necktie. Solid light gray background.",
@@ -73,7 +87,9 @@ export const STYLES: StyleDef[] = [
     id: "studio",
     category: "business",
     label: "스튜디오",
+    labelEn: "Studio Portrait",
     description: "인물 부각 실내 스튜디오 조명",
+    descriptionEn: "Soft indoor studio lighting",
     emoji: "📸",
     prompt:
       "Apply soft, flattering studio portrait lighting. Clean professional indoor studio backdrop.",
@@ -82,7 +98,9 @@ export const STYLES: StyleDef[] = [
     id: "outdoor",
     category: "business",
     label: "야외 자연광",
+    labelEn: "Outdoor Natural",
     description: "화사하고 입체감 있는 자연광",
+    descriptionEn: "Bright natural sunlight bokeh",
     emoji: "🌤️",
     prompt:
       "Apply bright, natural outdoor sunlight lighting with soft bokeh background representing a high-end corporate campus or clean park.",
@@ -92,7 +110,9 @@ export const STYLES: StyleDef[] = [
     id: "id_photo",
     category: "id",
     label: "취업용 증명사진",
+    labelEn: "Resume ID Photo",
     description: "정장 착용, 규격 프레이밍",
+    descriptionEn: "Formal suit & ID framing",
     emoji: "🪪",
     supportsBgColor: true,
     printable: true,
@@ -103,7 +123,9 @@ export const STYLES: StyleDef[] = [
     id: "passport",
     category: "id",
     label: "여권·비자 사진",
+    labelEn: "Passport / Visa",
     description: "국제 규정 준수 화이트 배경",
+    descriptionEn: "Compliant white background",
     emoji: "🛂",
     printable: true,
     prompt:
@@ -113,7 +135,9 @@ export const STYLES: StyleDef[] = [
     id: "student",
     category: "id",
     label: "학생증·사원증",
+    labelEn: "Student & Staff ID",
     description: "밝고 단정한 캐주얼 정장",
+    descriptionEn: "Smart-casual ID outfit",
     emoji: "🎓",
     supportsBgColor: true,
     printable: true,
@@ -125,7 +149,9 @@ export const STYLES: StyleDef[] = [
     id: "yearbook",
     category: "fun",
     label: "90년대 졸업앨범",
+    labelEn: "90s Yearbook",
     description: "레트로 미국 하이스쿨 감성",
+    descriptionEn: "Retro high school vibe",
     emoji: "📒",
     prompt:
       "Transform into a nostalgic 1990s American high school yearbook portrait: retro hairstyle, vintage 90s outfit, the classic blue-gray laser beam studio backdrop, soft focus and subtle film grain.",
@@ -134,7 +160,9 @@ export const STYLES: StyleDef[] = [
     id: "idol",
     category: "fun",
     label: "아이돌 데뷔 프로필",
+    labelEn: "K-Pop Idol Profile",
     description: "K-pop 데뷔조 비주얼",
+    descriptionEn: "K-Pop debut concept",
     emoji: "🌟",
     prompt:
       "Transform into a K-pop idol debut profile photo: flawless dewy idol-style skin, trendy stylish stage outfit, dreamy pastel studio background with soft glowing lighting, magazine-quality retouching.",
@@ -143,7 +171,9 @@ export const STYLES: StyleDef[] = [
     id: "kdrama",
     category: "fun",
     label: "K-드라마 포스터",
+    labelEn: "K-Drama Poster",
     description: "시네마틱 무드의 주인공",
+    descriptionEn: "Cinematic romantic lead",
     emoji: "🎬",
     prompt:
       "Transform into a Korean drama official poster portrait: cinematic moody lighting, romantic wistful atmosphere, shallow depth of field, film-like color grading, elegant styling worthy of a lead role.",
@@ -152,7 +182,9 @@ export const STYLES: StyleDef[] = [
     id: "magazine",
     category: "fun",
     label: "패션 매거진 커버",
+    labelEn: "Magazine Cover",
     description: "하이패션 에디토리얼 화보",
+    descriptionEn: "High-fashion editorial shoot",
     emoji: "🖤",
     prompt:
       "Transform into a high-fashion magazine cover portrait: bold editorial studio lighting, designer outfit, confident powerful expression, clean minimal backdrop, Vogue-style composition.",
@@ -161,7 +193,9 @@ export const STYLES: StyleDef[] = [
     id: "noir",
     category: "fun",
     label: "흑백 감성 화보",
+    labelEn: "B&W Monochrome",
     description: "필름 느낌의 모노크롬 아트",
+    descriptionEn: "Timeless black & white film",
     emoji: "🎞️",
     prompt:
       "Transform into a black-and-white fine-art studio portrait: dramatic Rembrandt lighting, deep rich shadows, timeless monochrome film look, artistic and emotional.",
@@ -170,7 +204,9 @@ export const STYLES: StyleDef[] = [
     id: "cartoon",
     category: "fun",
     label: "3D 애니 캐릭터",
+    labelEn: "3D Anime Character",
     description: "애니메이션 영화 주인공처럼",
+    descriptionEn: "3D animation movie look",
     emoji: "🧸",
     identityNote:
       "Keep a strong, instantly recognizable resemblance to the person's face and features.",

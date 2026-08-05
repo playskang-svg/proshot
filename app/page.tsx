@@ -1,18 +1,30 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import UploadCard from "./components/UploadCard";
+import PaymentModal from "./components/PaymentModal";
 import { CATEGORIES, STYLES } from "./lib/styles";
 import { useAuth } from "./context/AuthContext";
+import { useLanguage } from "./context/LanguageContext";
 
 export default function Home() {
   const { user, signInWithGoogle, logout } = useAuth();
+  const { t, language, toggleLanguage } = useLanguage();
+
+  const [isPaymentOpen, setIsPaymentOpen] = useState(false);
+  const [payTier, setPayTier] = useState<"lite" | "pro">("lite");
 
   const scrollToUpload = () => {
     const element = document.getElementById("upload-section");
     if (element) {
       element.scrollIntoView({ behavior: "smooth" });
     }
+  };
+
+  const openPaymentModal = (tier: "lite" | "pro") => {
+    setPayTier(tier);
+    setIsPaymentOpen(true);
   };
 
   return (
@@ -35,10 +47,21 @@ export default function Home() {
             <span className="h-2 w-2 rounded-full bg-indigo-600 animate-pulse" />
           </div>
           <nav className="hidden md:flex items-center gap-8 text-sm font-semibold text-slate-600">
-            <a href="#how-it-works" className="hover:text-indigo-600 transition-colors">이용 방법</a>
-            <a href="#showcase" className="hover:text-indigo-600 transition-colors">스타일 갤러리</a>
+            <a href="#how-it-works" className="hover:text-indigo-600 transition-colors">{t("navHowItWorks")}</a>
+            <a href="#showcase" className="hover:text-indigo-600 transition-colors">{t("navGallery")}</a>
+            <a href="#pricing" className="hover:text-indigo-600 transition-colors font-bold text-indigo-600">{t("navPricing")} 💳</a>
           </nav>
           <div className="flex items-center gap-3">
+            {/* Language Switcher Button */}
+            <button
+              onClick={toggleLanguage}
+              className="flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-extrabold px-3 py-1.5 rounded-full transition-all active:scale-95 border border-slate-200/60"
+              title="Switch Language / 언어 변경"
+            >
+              <span>🌐</span>
+              <span>{t("langToggle")}</span>
+            </button>
+
             {user ? (
               <div className="flex items-center gap-3">
                 <div className="flex items-center gap-2 bg-slate-100/80 px-3 py-1.5 rounded-full">
@@ -55,7 +78,7 @@ export default function Home() {
                   onClick={logout}
                   className="text-xs text-slate-500 hover:text-slate-800 font-semibold px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 transition-colors"
                 >
-                  로그아웃
+                  {t("logout")}
                 </button>
               </div>
             ) : (
@@ -69,14 +92,14 @@ export default function Home() {
                   <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
                   <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
                 </svg>
-                Google 로그인
+                {t("loginGoogle")}
               </button>
             )}
             <button
               onClick={scrollToUpload}
               className="bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition-all duration-200 shadow-md shadow-slate-950/5 active:scale-[0.98]"
             >
-              시작하기
+              {t("start")}
             </button>
           </div>
         </div>
@@ -91,34 +114,41 @@ export default function Home() {
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2 w-2 bg-indigo-500"></span>
           </span>
-          AI 포토 스튜디오
+          {t("eyebrow")}
         </div>
 
-        {/* Main Korean Headline */}
+        {/* Headline */}
         <h1 className="text-4xl sm:text-5xl md:text-6xl font-black text-slate-900 tracking-tight leading-[1.15] mb-6 max-w-4xl mx-auto text-balance">
-          셀카 한 장이면,<br className="hidden sm:inline" />
+          {t("heroTitleLine1")}<br className="hidden sm:inline" />
           <span className="bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600">
-            증명사진부터 컨셉 화보까지
+            {t("heroTitleLine2")}
           </span>
         </h1>
 
-        {/* Subheadline (one-line) */}
+        {/* Subheadline */}
         <p className="text-base sm:text-lg md:text-xl text-slate-500 max-w-2xl mx-auto font-medium mb-8 leading-relaxed text-balance">
-          취업용 증명사진, 여권사진, 비즈니스 헤드샷, 아이돌 프로필, 나만의 커스텀 컨셉까지 — 스튜디오 예약 없이 5분 만에
+          {t("heroSub")}
         </p>
 
         {/* Category chips */}
         <div className="flex flex-wrap items-center justify-center gap-2 mb-10">
-          {CATEGORIES.map((cat) => (
-            <span
-              key={cat.id}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-white/80 text-slate-600 border border-slate-200/80 shadow-sm"
-            >
-              {cat.emoji} {cat.label}
-            </span>
-          ))}
+          {CATEGORIES.map((cat) => {
+            const label =
+              cat.id === "business" ? t("catBusiness") :
+              cat.id === "id" ? t("catConcept") :
+              cat.id === "fun" ? t("catFun") : t("catCustom");
+
+            return (
+              <span
+                key={cat.id}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-white/80 text-slate-600 border border-slate-200/80 shadow-sm"
+              >
+                {cat.emoji} {label}
+              </span>
+            );
+          })}
           <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-indigo-600 text-white shadow-sm">
-            🖨️ 인화용 시트 자동 생성
+            {t("printSheetChip")}
           </span>
         </div>
 
@@ -129,7 +159,7 @@ export default function Home() {
             className="group relative inline-flex items-center justify-center bg-slate-900 hover:bg-slate-800 text-white font-bold text-lg px-8 py-4.5 rounded-2xl transition-all duration-300 shadow-xl shadow-slate-950/10 hover:shadow-2xl hover:shadow-indigo-500/20 active:scale-[0.98] overflow-hidden"
           >
             <span className="relative z-10 flex items-center gap-2">
-              내 헤드샷 만들기
+              {t("ctaHero")}
               <svg className="w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
               </svg>
@@ -137,7 +167,7 @@ export default function Home() {
             <div className="absolute inset-0 -z-10 bg-gradient-to-r from-indigo-600 to-violet-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
           </button>
           <span className="text-xs text-slate-400 font-semibold tracking-wide">
-            카드 등록 불필요 · 12가지 스타일 + 커스텀 · 5분 내 고화질 완성
+            {t("heroSubTag")}
           </span>
         </div>
       </section>
@@ -157,7 +187,7 @@ export default function Home() {
                 priority
               />
               <div className="absolute bottom-3 left-3 bg-rose-500/90 backdrop-blur-sm text-white text-xs font-bold px-3 py-1 rounded-full shadow">
-                Before: 일상 셀카
+                {t("beforeLabel")}
               </div>
             </div>
           </div>
@@ -186,7 +216,7 @@ export default function Home() {
                 priority
               />
               <div className="absolute bottom-3 left-3 bg-indigo-600/95 backdrop-blur-sm text-white text-xs font-bold px-3 py-1 rounded-full shadow">
-                After: AI 프로필 헤드샷
+                {t("afterLabel")}
               </div>
             </div>
           </div>
@@ -197,24 +227,104 @@ export default function Home() {
       <section id="upload-section" className="max-w-5xl mx-auto px-6 pb-24 scroll-mt-20">
         <div className="text-center mb-10">
           <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight mb-3">
-            나만의 AI 사진 만들기
+            {t("uploadTitle")}
           </h2>
           <p className="text-slate-500 text-sm sm:text-base max-w-md mx-auto">
-            정면을 또렷하게 바라보는 일상 셀카를 업로드하고, 증명사진부터 컨셉 화보까지 원하는 스타일을 골라보세요.
+            {t("uploadSub")}
           </p>
         </div>
         <UploadCard />
       </section>
 
+      {/* Pricing & Checkout Section */}
+      <section id="pricing" className="py-20 px-6 bg-slate-100/40 border-y border-slate-100 scroll-mt-20">
+        <div className="max-w-5xl mx-auto">
+          <div className="text-center mb-16">
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-indigo-50 text-indigo-600 border border-indigo-100 mb-3 shadow-sm">
+              💳 PRICING & PAYMENT
+            </span>
+            <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 mb-4 sm:text-4xl">
+              {t("pricingTitle")}
+            </h2>
+            <p className="text-slate-500 max-w-xl mx-auto font-medium">
+              {t("pricingSub")}
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-8 max-w-3xl mx-auto">
+            {/* Flash Lite Plan */}
+            <div className="bg-white rounded-3xl border border-slate-200/80 p-8 shadow-sm hover:shadow-xl hover:border-indigo-200 transition-all flex flex-col justify-between">
+              <div>
+                <div className="flex justify-between items-center mb-4">
+                  <span className="text-xs font-extrabold text-indigo-700 bg-indigo-50 px-3 py-1 rounded-full">
+                    Flash Lite
+                  </span>
+                  <span className="text-xs font-bold text-slate-400">Digital Use</span>
+                </div>
+                <h3 className="text-xl font-bold text-slate-900 mb-2">{t("pricingLiteTitle")}</h3>
+                <p className="text-xs text-slate-500 mb-6">{t("pricingLiteDesc")}</p>
+                <div className="mb-6 flex items-baseline gap-2">
+                  <span className="text-4xl font-black text-slate-900">{t("pricingLitePrice")}</span>
+                  <span className="text-sm font-bold text-slate-400">({t("pricingLiteUsd")})</span>
+                </div>
+                <ul className="space-y-3 text-xs font-bold text-slate-600 mb-8 border-t border-slate-100 pt-6">
+                  <li className="flex items-center gap-2">{t("pricingLiteFeat1")}</li>
+                  <li className="flex items-center gap-2">{t("pricingLiteFeat2")}</li>
+                  <li className="flex items-center gap-2">{t("pricingLiteFeat3")}</li>
+                </ul>
+              </div>
+              <button
+                onClick={() => openPaymentModal("lite")}
+                className="w-full bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm py-4 px-6 rounded-2xl transition-all shadow-md active:scale-[0.98]"
+              >
+                💳 {t("buyNowBtn")} (990원)
+              </button>
+            </div>
+
+            {/* Studio Pro Plan */}
+            <div className="bg-gradient-to-b from-indigo-50/50 via-white to-white rounded-3xl border-2 border-indigo-600 p-8 shadow-xl relative flex flex-col justify-between">
+              <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-indigo-600 text-white text-[11px] font-extrabold px-4 py-1 rounded-full uppercase tracking-wider shadow">
+                MOST POPULAR ★
+              </div>
+              <div>
+                <div className="flex justify-between items-center mb-4 mt-1">
+                  <span className="text-xs font-extrabold text-violet-700 bg-violet-50 px-3 py-1 rounded-full">
+                    Studio Pro ✨
+                  </span>
+                  <span className="text-xs font-bold text-indigo-600">2K High-Res Print</span>
+                </div>
+                <h3 className="text-xl font-bold text-slate-900 mb-2">{t("pricingProTitle")}</h3>
+                <p className="text-xs text-slate-500 mb-6">{t("pricingProDesc")}</p>
+                <div className="mb-6 flex items-baseline gap-2">
+                  <span className="text-4xl font-black text-indigo-600">{t("pricingProPrice")}</span>
+                  <span className="text-sm font-bold text-slate-400">({t("pricingProUsd")})</span>
+                </div>
+                <ul className="space-y-3 text-xs font-bold text-slate-600 mb-8 border-t border-slate-100 pt-6">
+                  <li className="flex items-center gap-2">{t("pricingProFeat1")}</li>
+                  <li className="flex items-center gap-2">{t("pricingProFeat2")}</li>
+                  <li className="flex items-center gap-2">{t("pricingProFeat3")}</li>
+                </ul>
+              </div>
+              <button
+                onClick={() => openPaymentModal("pro")}
+                className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm py-4 px-6 rounded-2xl transition-all shadow-lg shadow-indigo-600/20 active:scale-[0.98]"
+              >
+                💳 {t("buyNowBtn")} (2,000원)
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* How It Works Section */}
-      <section id="how-it-works" className="bg-slate-100/40 border-y border-slate-100 py-20 px-6">
+      <section id="how-it-works" className="py-20 px-6">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
             <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 mb-4 sm:text-4xl">
-              어떻게 작동하나요?
+              {t("howItWorksTitle")}
             </h2>
             <p className="text-slate-500 max-w-2xl mx-auto font-medium">
-              번거로운 방문 예약과 메이크업 준비 없이, 단 3단계로 고해상도 이미지 완성
+              {t("howItWorksSub")}
             </p>
           </div>
 
@@ -224,9 +334,9 @@ export default function Home() {
               <div className="w-12 h-12 rounded-2xl bg-indigo-50 flex items-center justify-center text-indigo-600 font-black text-xl mb-6">
                 1
               </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-3">일상 셀카 선택</h3>
+              <h3 className="text-xl font-bold text-slate-900 mb-3">{t("howItWorksStep1Title")}</h3>
               <p className="text-slate-500 leading-relaxed text-sm">
-                스마트폰 앨범에 있는 평소의 자연스러운 얼굴 셀카 1장을 선택해 업로드합니다.
+                {t("howItWorksStep1Sub")}
               </p>
             </div>
 
@@ -235,9 +345,9 @@ export default function Home() {
               <div className="w-12 h-12 rounded-2xl bg-indigo-50 flex items-center justify-center text-indigo-600 font-black text-xl mb-6">
                 2
               </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-3">스타일 선택</h3>
+              <h3 className="text-xl font-bold text-slate-900 mb-3">{t("howItWorksStep2Title")}</h3>
               <p className="text-slate-500 leading-relaxed text-sm">
-                비즈니스 헤드샷, 규격 증명·여권사진, 재미있는 컨셉 화보 중 선택하거나 원하는 스타일을 직접 글로 설명하면 AI가 매칭합니다.
+                {t("howItWorksStep2Sub")}
               </p>
             </div>
 
@@ -246,9 +356,9 @@ export default function Home() {
               <div className="w-12 h-12 rounded-2xl bg-indigo-50 flex items-center justify-center text-indigo-600 font-black text-xl mb-6">
                 3
               </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-3">즉시 다운로드 & 인화</h3>
+              <h3 className="text-xl font-bold text-slate-900 mb-3">{t("howItWorksStep3Title")}</h3>
               <p className="text-slate-500 leading-relaxed text-sm">
-                초고해상도 결과물을 바로 다운로드하고, 증명사진은 재단선이 그려진 인화용 시트로 받아 사진관에서 그대로 출력하세요.
+                {t("howItWorksStep3Sub")}
               </p>
             </div>
           </div>
@@ -259,10 +369,10 @@ export default function Home() {
       <section id="showcase" className="py-20 px-6 max-w-7xl mx-auto">
         <div className="text-center mb-16">
           <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 mb-4 sm:text-4xl">
-            12가지 스타일 + 나만의 커스텀
+            {t("showcaseTitle")}
           </h2>
           <p className="text-slate-500 max-w-2xl mx-auto font-medium">
-            이력서·여권부터 아이돌 프로필, 90년대 졸업앨범까지 — 원하는 컨셉은 직접 글로 만들 수도 있어요
+            {t("showcaseSub")}
           </p>
         </div>
 
@@ -274,17 +384,19 @@ export default function Home() {
               className="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm hover:shadow-md hover:border-indigo-100 hover:-translate-y-0.5 transition-all flex flex-col items-center text-center"
             >
               <span className="text-3xl mb-2">{style.emoji}</span>
-              <span className="text-sm font-bold text-slate-800 leading-tight">{style.label}</span>
+              <span className="text-sm font-bold text-slate-800 leading-tight">
+                {language === "en" ? style.labelEn : style.label}
+              </span>
               <span className="text-[11px] text-slate-400 font-medium mt-1 leading-tight">
-                {style.description}
+                {language === "en" ? style.descriptionEn : style.description}
               </span>
             </div>
           ))}
           <div className="bg-gradient-to-br from-indigo-600 to-violet-600 rounded-2xl p-4 shadow-md flex flex-col items-center justify-center text-center text-white">
             <span className="text-3xl mb-2">✍️</span>
-            <span className="text-sm font-bold leading-tight">커스텀 스타일</span>
+            <span className="text-sm font-bold leading-tight">{t("customTitle")}</span>
             <span className="text-[11px] text-indigo-100 font-medium mt-1 leading-tight">
-              원하는 컨셉을 직접 글로 설명
+              {t("customDesc")}
             </span>
           </div>
         </div>
@@ -303,11 +415,11 @@ export default function Home() {
             </div>
             <div className="text-center">
               <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full uppercase tracking-wider">
-                이력서 및 포트폴리오
+                {t("womanShowcaseTag")}
               </span>
-              <h3 className="text-lg font-bold text-slate-900 mt-4">모던 스마트 아웃핏</h3>
+              <h3 className="text-lg font-bold text-slate-900 mt-4">{t("womanShowcaseTitle")}</h3>
               <p className="text-slate-500 text-xs mt-1 px-4">
-                자연스러운 헤어 라인과 은은한 미색 톤 스튜디오 배경의 그레이 블레이저 아웃핏
+                {t("womanShowcaseSub")}
               </p>
             </div>
           </div>
@@ -325,11 +437,11 @@ export default function Home() {
             </div>
             <div className="text-center">
               <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full uppercase tracking-wider">
-                링크드인 및 사내 프로필
+                {t("manShowcaseTag")}
               </span>
-              <h3 className="text-lg font-bold text-slate-900 mt-4">클래식 코퍼레이트</h3>
+              <h3 className="text-lg font-bold text-slate-900 mt-4">{t("manShowcaseTitle")}</h3>
               <p className="text-slate-500 text-xs mt-1 px-4">
-                신뢰감을 선사하는 깔끔한 수트 정장 및 단정하게 떨어지는 핏감의 정석
+                {t("manShowcaseSub")}
               </p>
             </div>
           </div>
@@ -345,16 +457,16 @@ export default function Home() {
 
           <div className="relative z-10 max-w-2xl mx-auto">
             <h2 className="text-3xl md:text-4xl font-extrabold text-white tracking-tight mb-4 text-balance">
-              지금 바로 나만의 AI 사진을 제작해 보세요
+              {t("bottomCtaTitle")}
             </h2>
             <p className="text-indigo-200 text-sm md:text-base mb-8 leading-relaxed max-w-lg mx-auto text-balance">
-              스튜디오 예약 비용과 대기 시간 없이 — 증명사진, 헤드샷, 컨셉 화보를 지금 업로드 한 번으로 완성하세요.
+              {t("bottomCtaSub")}
             </p>
             <button
               onClick={scrollToUpload}
               className="group relative inline-flex items-center justify-center bg-white hover:bg-slate-50 text-slate-900 font-bold text-lg px-8 py-4 rounded-2xl transition-all duration-200 active:scale-[0.98] shadow-lg shadow-white/5 hover:shadow-xl hover:shadow-white/10"
             >
-              내 헤드샷 만들기
+              {t("ctaHero")}
               <svg className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
               </svg>
@@ -371,10 +483,19 @@ export default function Home() {
             <span>— AI CITY BUILDERS</span>
           </div>
           <div>
-            <p>© 2026 ProShot. All rights reserved.</p>
+            <p>{t("footerCopy")}</p>
           </div>
         </div>
       </footer>
+
+      {/* Payment Modal */}
+      <PaymentModal
+        isOpen={isPaymentOpen}
+        onClose={() => setIsPaymentOpen(false)}
+        onSuccess={() => alert(language === "kr" ? "결제가 완료되었습니다! 원하시는 스타일로 AI 사진을 생성해 보세요." : "Payment completed! Upload your photo and generate headshots.")}
+        tier={payTier}
+        setTier={setPayTier}
+      />
 
     </div>
   );

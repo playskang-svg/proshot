@@ -11,10 +11,14 @@ import {
 } from "../lib/styles";
 import { PRINT_SIZES, generatePhotoSheet, type PrintSize } from "../lib/photoSheet";
 import CompareSlider from "./CompareSlider";
+import { useLanguage } from "../context/LanguageContext";
+import { applyWatermark } from "../lib/watermark";
+import PaymentModal from "./PaymentModal";
 
 interface ModelSuccessResult {
   success: true;
-  imageUrl: string;
+  imageUrl: string; // original clean image
+  previewUrl?: string; // watermarked preview image
   timeSec: string;
 }
 
@@ -30,7 +34,7 @@ interface GenerationResult {
   pro: ModelResult;
 }
 
-const LOADING_MESSAGES = [
+const LOADING_MESSAGES_KR = [
   "조명을 세팅하고 있어요 💡",
   "베스트 각도를 찾는 중이에요 📐",
   "의상을 다림질하고 있어요 👔",
@@ -38,9 +42,19 @@ const LOADING_MESSAGES = [
   "미세 보정으로 마무리하는 중 ✨",
 ];
 
+const LOADING_MESSAGES_EN = [
+  "Setting up studio lighting 💡",
+  "Finding your best angle 📐",
+  "Ironing your custom outfit 👔",
+  "Photographer taking shots 📸",
+  "Finishing retouching touches ✨",
+];
+
 const FUN_STYLE_IDS = STYLES.filter((s) => s.category === "fun").map((s) => s.id);
 
 export default function UploadCard() {
+  const { t, language } = useLanguage();
+
   const [selfieBase64, setSelfieBase64] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [category, setCategory] = useState<CategoryId>("business");
@@ -56,17 +70,26 @@ export default function UploadCard() {
   const [printSizeId, setPrintSizeId] = useState<string>(PRINT_SIZES[1].id);
   const [isSheetGenerating, setIsSheetGenerating] = useState(false);
 
+  // Payment State
+  const [isPaymentOpen, setIsPaymentOpen] = useState(false);
+  const [payTier, setPayTier] = useState<"lite" | "pro">("lite");
+  const [unlockedTiers, setUnlockedTiers] = useState<{ lite: boolean; pro: boolean }>({
+    lite: false,
+    pro: false,
+  });
+
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Rotate fun loading messages
+  const loadingMessages = language === "kr" ? LOADING_MESSAGES_KR : LOADING_MESSAGES_EN;
+
   useEffect(() => {
     if (!isLoading) return;
     setLoadingMsgIdx(0);
     const timer = setInterval(() => {
-      setLoadingMsgIdx((i) => (i + 1) % LOADING_MESSAGES.length);
+      setLoadingMsgIdx((i) => (i + 1) % loadingMessages.length);
     }, 3500);
     return () => clearInterval(timer);
-  }, [isLoading]);
+  }, [isLoading, loadingMessages]);
 
   const stylesInCategory = useMemo(
     () => STYLES.filter((s) => s.category === category),
@@ -85,7 +108,7 @@ export default function UploadCard() {
 
   const processFile = (file: File) => {
     if (!file.type.startsWith("image/")) {
-      setError("이미지 파일(PNG, JPG 등)만 업로드할 수 있습니다.");
+      setError(t("errInvalidFile"));
       setSelfieBase64(null);
       setFileName(null);
       return;
@@ -93,7 +116,7 @@ export default function UploadCard() {
 
     const maxSize = 8 * 1024 * 1024;
     if (file.size > maxSize) {
-      setError("파일 크기는 8MB 이하만 업로드 가능합니다.");
+      setError(t("errFileTooLarge"));
       setSelfieBase64(null);
       setFileName(null);
       return;
@@ -102,40 +125,38 @@ export default function UploadCard() {
     setFileName(file.name);
 
     const reader = new FileReader();
-    reader.onloadend = () => {
-      if (typeof reader.result === "string") {
-        setSelfieBase64(reader.result);
-      } else {
-        setError("파일을 읽는 도중 오류가 발생했습니다.");
-      }
-    };
-    reader.onerror = () => {
-      setError("파일을 읽는 도중 오류가 발생했습니다.");
+    reader.onload = (e) => {
+      setSelfieBase64(e.target?.result as string);
     };
     reader.readAsDataURL(file);
   };
 
-  const triggerFileInput = () => {
-    fileInputRef.current?.click();
-  };
-
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
+    e.stopPropagation();
     setIsDragging(true);
   };
 
   const handleDragLeave = (e: React.DragEvent) => {
     e.preventDefault();
+    e.stopPropagation();
     setIsDragging(false);
   };
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
+    e.stopPropagation();
     setIsDragging(false);
     setError(null);
+
     const files = e.dataTransfer.files;
-    if (!files || files.length === 0) return;
-    processFile(files[0]);
+    if (files && files.length > 0) {
+      processFile(files[0]);
+    }
+  };
+
+  const triggerFileInput = () => {
+    fileInputRef.current?.click();
   };
 
   const handleRemove = (e: React.MouseEvent) => {
@@ -143,9 +164,7 @@ export default function UploadCard() {
     setSelfieBase64(null);
     setFileName(null);
     setError(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
+    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const selectCategory = (id: CategoryId) => {
@@ -168,7 +187,7 @@ export default function UploadCard() {
   const handleSubmit = async () => {
     if (!selfieBase64) return;
     if (selectedStyleId === "custom" && !customPrompt.trim()) {
-      setError("커스텀 스타일 설명을 입력해 주세요. (예: 우주비행사 슈트를 입고 은하수 배경 앞에서)");
+      setError(t("errCustomPromptEmpty"));
       return;
     }
 
@@ -195,10 +214,22 @@ export default function UploadCard() {
         throw new Error(data.error || "AI 이미지 생성 중 오류가 발생했습니다.");
       }
 
+      // Generate watermarked previews for both lite and pro
+      const liteRes = data.lite;
+      const proRes = data.pro;
+
+      if (liteRes.success) {
+        liteRes.previewUrl = await applyWatermark(liteRes.imageUrl, "PROSHOT PREVIEW");
+      }
+      if (proRes.success) {
+        proRes.previewUrl = await applyWatermark(proRes.imageUrl, "PROSHOT PREVIEW");
+      }
+
       setUsedStyleId(selectedStyleId);
+      setUnlockedTiers({ lite: false, pro: false });
       setResult({
-        lite: data.lite,
-        pro: data.pro,
+        lite: liteRes,
+        pro: proRes,
       });
     } catch (err: unknown) {
       console.error(err);
@@ -223,19 +254,30 @@ export default function UploadCard() {
         await navigator.clipboard?.write?.([
           new ClipboardItem({ [blob.type]: blob }),
         ]);
-        alert("이미지가 클립보드에 복사되었습니다. 원하는 곳에 붙여넣기 하세요!");
+        alert(language === "kr" ? "이미지가 클립보드에 복사되었습니다!" : "Image copied to clipboard!");
       }
     } catch (err) {
       if (err instanceof Error && err.name === "AbortError") return;
       console.error(err);
-      alert("이 브라우저에서는 공유하기가 지원되지 않습니다. 다운로드 버튼을 이용해 주세요.");
+      alert(language === "kr" ? "이 브라우저에서는 공유하기가 지원되지 않습니다." : "Sharing is not supported in this browser.");
     }
   };
 
   const handleSheetDownload = async () => {
     if (!result) return;
-    const best = result.pro.success ? result.pro : result.lite.success ? result.lite : null;
+    const isProSuccess = result.pro.success;
+    const isLiteSuccess = result.lite.success;
+    const targetTier: "lite" | "pro" = isProSuccess ? "pro" : "lite";
+    const isUnlocked = unlockedTiers[targetTier];
+
+    if (!isUnlocked) {
+      openUnlockModal(targetTier);
+      return;
+    }
+
+    const best = isProSuccess ? result.pro : isLiteSuccess ? result.lite : null;
     if (!best) return;
+
     const size = PRINT_SIZES.find((s) => s.id === printSizeId) ?? PRINT_SIZES[1];
 
     setIsSheetGenerating(true);
@@ -253,43 +295,50 @@ export default function UploadCard() {
     }
   };
 
-  const resetForNewStyle = () => {
-    setResult(null);
-    setError(null);
-    // keep the selfie — user just wants a different style
+  const openUnlockModal = (targetTier: "lite" | "pro") => {
+    setPayTier(targetTier);
+    setIsPaymentOpen(true);
+  };
+
+  const handlePaymentSuccess = () => {
+    setUnlockedTiers((prev) => ({
+      ...prev,
+      [payTier]: true,
+    }));
   };
 
   const resetAll = () => {
-    setResult(null);
     setSelfieBase64(null);
     setFileName(null);
+    setResult(null);
     setError(null);
-    setCustomPrompt("");
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
+    setUnlockedTiers({ lite: false, pro: false });
   };
 
-  // ─────────────────────────── 1. Loading State ───────────────────────────
+  const resetForNewStyle = () => {
+    setResult(null);
+    setError(null);
+    setUnlockedTiers({ lite: false, pro: false });
+  };
+
+  // ─────────────────────────── 1. Loading View ───────────────────────────
   if (isLoading) {
     return (
-      <div className="w-full max-w-xl mx-auto bg-white/90 backdrop-blur-md rounded-2xl border border-slate-100 p-8 shadow-xl shadow-slate-200/50 flex flex-col items-center justify-center min-h-[380px]">
-        <div className="relative w-16 h-16 mb-6">
-          <div className="absolute inset-0 rounded-full border-4 border-slate-100" />
-          <div className="absolute inset-0 rounded-full border-4 border-indigo-600 border-t-transparent animate-spin" />
-          <div className="absolute inset-0 flex items-center justify-center text-xl">
-            {selectedStyle?.emoji ?? "✨"}
+      <div className="w-full max-w-xl mx-auto bg-white/90 backdrop-blur-md rounded-2xl border border-slate-100 p-8 sm:p-12 text-center shadow-xl shadow-slate-200/50">
+        <div className="relative w-20 h-20 mx-auto mb-6">
+          <div className="absolute inset-0 rounded-full border-4 border-indigo-100 animate-ping opacity-75" />
+          <div className="relative w-20 h-20 rounded-full border-4 border-indigo-600 border-t-transparent animate-spin flex items-center justify-center">
+            <span className="text-2xl animate-pulse">📸</span>
           </div>
         </div>
-        <h3 className="text-lg font-bold text-slate-800 mb-2 transition-all">
-          {LOADING_MESSAGES[loadingMsgIdx]}
+        <h3 className="text-xl font-black text-slate-900 mb-2">
+          {language === "kr" ? "AI 헤드샷을 생성하고 있어요" : "Generating AI Headshot"}
         </h3>
-        <p className="text-slate-400 text-xs text-center max-w-xs leading-relaxed">
-          두 인공지능 모델(Flash Lite 및 Pro)이 동시에{" "}
-          <span className="font-bold text-indigo-500">
-            {selectedStyleId === "custom" ? "커스텀 스타일" : selectedStyle?.label}
-          </span>{" "}
-          사진을 생성하고 있습니다. 약 15~30초 가량 소요될 수 있어요.
+        <p className="text-sm font-bold text-indigo-600 transition-all duration-300 min-h-[24px]">
+          {loadingMessages[loadingMsgIdx]}
+        </p>
+        <p className="text-xs text-slate-400 mt-4">
+          {language === "kr" ? "약 10~20초 후 고해상도 화보가 완성됩니다" : "High-resolution portrait completed in 10~20s"}
         </p>
       </div>
     );
@@ -298,17 +347,25 @@ export default function UploadCard() {
   // ─────────────────────────── 2. Result View ───────────────────────────
   if (result) {
     const bestResult = result.pro.success ? result.pro : result.lite.success ? result.lite : null;
-    const usedLabel = usedStyleId === "custom" ? "커스텀 스타일" : usedStyle?.label ?? "헤드샷";
+    const usedLabel = usedStyleId === "custom" ? (language === "kr" ? "커스텀 스타일" : "Custom Style") : usedStyle?.label ?? "Headshot";
     const isPrintable = usedStyle?.printable ?? false;
 
     return (
       <div className="w-full max-w-4xl mx-auto bg-white/95 backdrop-blur-md rounded-3xl border border-slate-100/80 p-6 sm:p-8 md:p-10 shadow-2xl shadow-slate-300/40">
         <div className="text-center mb-8">
           <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-600 border border-indigo-100 mb-3 shadow-sm">
-            {usedStyle?.emoji ?? "✨"} {usedLabel} 완성!
+            {usedStyle?.emoji ?? "✨"} {usedLabel}
           </span>
-          <h3 className="text-2xl font-black text-slate-900 tracking-tight">가성비 모델 vs 고품격 모델</h3>
-          <p className="text-xs text-slate-500 mt-1">화질, 생성 속도, 장당 단가를 직접 비교해 보세요</p>
+          <h3 className="text-2xl font-black text-slate-900 tracking-tight">{t("resultTitle")}</h3>
+          <p className="text-xs text-slate-500 mt-1">{t("resultSub")}</p>
+        </div>
+
+        {/* Watermark Notice Banner */}
+        <div className="mb-6 bg-gradient-to-r from-amber-500/10 via-indigo-500/10 to-purple-500/10 border border-amber-200/80 p-3.5 rounded-2xl flex items-center justify-between text-xs font-bold text-slate-700">
+          <div className="flex items-center gap-2">
+            <span className="text-base">🔒</span>
+            <span>{t("watermarkNotice")}</span>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
@@ -316,134 +373,150 @@ export default function UploadCard() {
             {
               key: "lite" as const,
               data: result.lite,
-              name: "Gemini 3.1 Flash Lite 🍌",
-              tag: "Nano Banana 2 Lite · 초저지연",
+              name: "Flash Lite 🍌",
+              tag: t("liteTag"),
               nameClass: "text-indigo-700 bg-indigo-50",
-              cost: "약 46원",
-              costDetail: "$0.0336 / 1K 이미지",
+              cost: t("litePrice"),
               costClass: "text-emerald-600",
-              btnClass: "bg-slate-900 hover:bg-slate-800",
+              isUnlocked: unlockedTiers.lite,
             },
             {
               key: "pro" as const,
               data: result.pro,
-              name: "Gemini 3 Pro ✨",
-              tag: "고화질 전문 화보",
+              name: "Studio Pro ✨",
+              tag: t("proTag"),
               nameClass: "text-violet-700 bg-violet-50",
-              cost: "약 142원",
-              costDetail: "",
-              costClass: "text-slate-800",
-              btnClass: "bg-indigo-600 hover:bg-indigo-500 shadow-md shadow-indigo-600/10",
+              cost: t("proPrice"),
+              costClass: "text-indigo-600",
+              isUnlocked: unlockedTiers.pro,
             },
-          ].map((card) => (
-            <div
-              key={card.key}
-              className="bg-slate-50/50 rounded-2xl border border-slate-100 p-5 flex flex-col items-center shadow-sm"
-            >
-              <div className="w-full flex items-center justify-between mb-4">
-                <span className={`text-sm font-bold px-3 py-1 rounded-xl ${card.nameClass}`}>
-                  {card.name}
-                </span>
-                <span className="text-[11px] font-bold text-slate-400">{card.tag}</span>
-              </div>
+          ].map((card) => {
+            const displayUrl = card.isUnlocked
+              ? (card.data as ModelSuccessResult).imageUrl
+              : ((card.data as ModelSuccessResult).previewUrl || (card.data as ModelSuccessResult).imageUrl);
 
-              {card.data.success ? (
-                <>
-                  <div className="relative w-full aspect-[3/4] max-w-[240px] rounded-xl overflow-hidden shadow-md border-2 border-white ring-4 ring-slate-100 mb-4">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={card.data.imageUrl}
-                      alt={`${card.name} 결과`}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
+            return (
+              <div
+                key={card.key}
+                className="bg-slate-50/50 rounded-2xl border border-slate-100 p-5 flex flex-col items-center shadow-sm"
+              >
+                <div className="w-full flex items-center justify-between mb-4">
+                  <span className={`text-sm font-bold px-3 py-1 rounded-xl ${card.nameClass}`}>
+                    {card.name}
+                  </span>
+                  <span className="text-[11px] font-bold text-slate-400">{card.tag}</span>
+                </div>
 
-                  <div className="w-full grid grid-cols-2 gap-2 text-center mb-5">
-                    <div className="bg-white rounded-xl p-2.5 border border-slate-100">
-                      <p className="text-[10px] text-slate-400 font-bold mb-0.5">⚡ 소요 시간</p>
-                      <p className="text-sm font-black text-slate-800">{card.data.timeSec}초</p>
-                    </div>
-                    <div className="bg-white rounded-xl p-2.5 border border-slate-100">
-                      <p className="text-[10px] text-slate-400 font-bold mb-0.5">💰 장당 예상 원가</p>
-                      <p className={`text-sm font-black ${card.costClass}`}>{card.cost}</p>
-                      {card.costDetail && (
-                        <p className="text-[9px] text-slate-300 font-bold mt-0.5">{card.costDetail}</p>
+                {card.data.success ? (
+                  <>
+                    <div className="relative w-full aspect-[3/4] max-w-[240px] rounded-xl overflow-hidden shadow-md border-2 border-white ring-4 ring-slate-100 mb-4 group">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={displayUrl}
+                        alt={`${card.name} 결과`}
+                        className="w-full h-full object-cover"
+                      />
+                      {!card.isUnlocked && (
+                        <div className="absolute top-2 right-2 bg-slate-900/80 backdrop-blur-sm text-white text-[10px] font-extrabold px-2.5 py-1 rounded-full shadow">
+                          🔒 PREVIEW
+                        </div>
                       )}
                     </div>
-                  </div>
 
-                  <div className="w-full flex gap-2">
-                    <a
-                      href={card.data.imageUrl}
-                      download={`proshot_${card.key}_${usedStyleId}.png`}
-                      className={`flex-1 text-white text-xs font-bold py-3 px-4 rounded-xl text-center flex items-center justify-center gap-1.5 transition-colors ${card.btnClass}`}
-                    >
-                      <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                      </svg>
-                      다운로드
-                    </a>
-                    <button
-                      onClick={() => card.data.success && handleShare(card.data.imageUrl, usedLabel)}
-                      className="bg-white border border-slate-200 hover:border-indigo-300 hover:text-indigo-600 text-slate-600 text-xs font-bold py-3 px-4 rounded-xl flex items-center justify-center gap-1.5 transition-colors"
-                      title="공유하기"
-                    >
-                      <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-                      </svg>
-                      공유
-                    </button>
+                    <div className="w-full grid grid-cols-2 gap-2 text-center mb-5">
+                      <div className="bg-white rounded-xl p-2.5 border border-slate-100">
+                        <p className="text-[10px] text-slate-400 font-bold mb-0.5">{t("timeCost")}</p>
+                        <p className="text-sm font-black text-slate-800">{card.data.timeSec}s</p>
+                      </div>
+                      <div className="bg-white rounded-xl p-2.5 border border-slate-100">
+                        <p className="text-[10px] text-slate-400 font-bold mb-0.5">{t("priceCost")}</p>
+                        <p className={`text-xs font-black ${card.costClass}`}>{card.cost}</p>
+                      </div>
+                    </div>
+
+                    <div className="w-full flex gap-2">
+                      {card.isUnlocked ? (
+                        <a
+                          href={card.data.imageUrl}
+                          download={`proshot_${card.key}_${usedStyleId}.png`}
+                          className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-3 px-4 rounded-xl text-center flex items-center justify-center gap-1.5 transition-colors shadow-md shadow-emerald-600/10"
+                        >
+                          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                          </svg>
+                          {t("unlockedBtn")}
+                        </a>
+                      ) : (
+                        <button
+                          onClick={() => openUnlockModal(card.key)}
+                          className="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold py-3 px-4 rounded-xl text-center flex items-center justify-center gap-1.5 transition-all shadow-md shadow-indigo-600/15 active:scale-[0.98]"
+                        >
+                          {t("unlockBtn")}
+                        </button>
+                      )}
+                      <button
+                        onClick={() => card.data.success && handleShare(displayUrl, usedLabel)}
+                        className="bg-white border border-slate-200 hover:border-indigo-300 hover:text-indigo-600 text-slate-600 text-xs font-bold py-3 px-4 rounded-xl flex items-center justify-center gap-1.5 transition-colors"
+                        title={t("shareBtn")}
+                      >
+                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                        </svg>
+                        {t("shareBtn")}
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <div className="w-full flex-grow flex flex-col items-center justify-center p-6 border-2 border-dashed border-rose-100 rounded-xl bg-rose-50/20 text-center min-h-[280px]">
+                    <svg className="w-10 h-10 text-rose-400 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                    <h4 className="text-xs font-extrabold text-rose-800 uppercase mb-1">생성 오류</h4>
+                    <p className="text-[11px] font-bold text-rose-600 px-2 leading-relaxed max-w-xs">
+                      {card.data.error}
+                    </p>
                   </div>
-                </>
-              ) : (
-                <div className="w-full flex-grow flex flex-col items-center justify-center p-6 border-2 border-dashed border-rose-100 rounded-xl bg-rose-50/20 text-center min-h-[280px]">
-                  <svg className="w-10 h-10 text-rose-400 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                  </svg>
-                  <h4 className="text-xs font-extrabold text-rose-800 uppercase mb-1">생성 오류</h4>
-                  <p className="text-[11px] font-bold text-rose-600 px-2 leading-relaxed max-w-xs">
-                    {card.data.error}
-                  </p>
-                </div>
-              )}
-            </div>
-          ))}
+                )}
+              </div>
+            );
+          })}
         </div>
-
-        <p className="text-[10px] text-slate-300 font-medium text-center -mt-4 mb-8">
-          * Flash Lite 이미지 출력 공식 단가 $30/1M 토큰 — 1K(1024px) 이미지 1,120 토큰 = $0.0336, 환율 1,380원/USD 기준 환산
-        </p>
 
         {/* Before / After Slider */}
         {selfieBase64 && bestResult && (
           <div className="mb-8">
             <div className="text-center mb-4">
               <h4 className="text-lg font-extrabold text-slate-900 tracking-tight">
-                비포 · 애프터 비교
+                {t("compareTitle")}
               </h4>
-              <p className="text-xs text-slate-400 mt-0.5">가운데 핸들을 좌우로 움직여 보세요</p>
+              <p className="text-xs text-slate-400 mt-0.5">{t("compareSub")}</p>
             </div>
             <div className="max-w-[320px] mx-auto">
               <CompareSlider
                 beforeSrc={selfieBase64}
-                afterSrc={bestResult.imageUrl}
-                beforeLabel="원본 셀카"
+                afterSrc={
+                  (unlockedTiers.pro && result.pro.success)
+                    ? result.pro.imageUrl
+                    : (unlockedTiers.lite && result.lite.success)
+                    ? result.lite.imageUrl
+                    : (bestResult.previewUrl || bestResult.imageUrl)
+                }
+                beforeLabel={t("beforeLabel")}
                 afterLabel={usedLabel}
               />
             </div>
           </div>
         )}
 
-        {/* Print Sheet Generator — only for ID-type styles */}
+        {/* Print Sheet Generator */}
         {isPrintable && bestResult && (
           <div className="mb-8 bg-gradient-to-br from-slate-50 to-indigo-50/40 rounded-2xl border border-indigo-100/60 p-5 sm:p-6">
             <div className="flex items-center gap-2 mb-1">
               <span className="text-lg">🖨️</span>
-              <h4 className="text-base font-extrabold text-slate-900 tracking-tight">인화용 시트 만들기</h4>
+              <h4 className="text-base font-extrabold text-slate-900 tracking-tight">{t("sheetTitle")}</h4>
             </div>
             <p className="text-xs text-slate-500 mb-4 leading-relaxed">
-              4×6인치(사진관 표준 인화지) 300dpi 시트에 규격 사이즈로 자동 배치하고 재단선까지 그려 드려요.
-              다운로드한 파일을 사진관·편의점 인화 키오스크에서 그대로 출력하면 끝!
+              {t("sheetSub")}
             </p>
             <div className="flex flex-col sm:flex-row gap-3 items-stretch">
               <div className="flex-1 grid grid-cols-3 gap-2">
@@ -473,27 +546,18 @@ export default function UploadCard() {
                 {isSheetGenerating ? (
                   <span className="flex items-center gap-1.5">
                     <span className="w-3.5 h-3.5 rounded-full border-2 border-white/40 border-t-white animate-spin" />
-                    생성 중...
+                    {t("generating")}
                   </span>
                 ) : (
                   <>
                     <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
                     </svg>
-                    시트 다운로드
+                    {(unlockedTiers.pro || unlockedTiers.lite) ? t("sheetDownloadBtn") : (language === "en" ? "🔒 Pay to Download Sheet" : "🔒 결제 후 시트 다운로드")}
                   </>
                 )}
               </button>
             </div>
-          </div>
-        )}
-
-        {error && (
-          <div className="mb-6 flex items-center gap-1.5 text-xs font-bold text-rose-500 bg-rose-50/50 border border-rose-100 p-2.5 rounded-xl">
-            <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-            </svg>
-            <span>{error}</span>
           </div>
         )}
 
@@ -503,15 +567,24 @@ export default function UploadCard() {
             onClick={resetForNewStyle}
             className="bg-slate-900 hover:bg-slate-800 text-white font-bold py-3.5 px-8 rounded-xl transition-all duration-200 active:scale-[0.98] text-sm flex items-center justify-center gap-2"
           >
-            🎨 같은 사진으로 다른 스타일 만들기
+            {t("retryStyleBtn")}
           </button>
           <button
             onClick={resetAll}
             className="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3.5 px-8 rounded-xl transition-all duration-200 active:scale-[0.98] text-sm"
           >
-            새 사진으로 시작
+            {t("resetAllBtn")}
           </button>
         </div>
+
+        {/* Payment Modal */}
+        <PaymentModal
+          isOpen={isPaymentOpen}
+          onClose={() => setIsPaymentOpen(false)}
+          onSuccess={handlePaymentSuccess}
+          tier={payTier}
+          setTier={setPayTier}
+        />
       </div>
     );
   }
@@ -521,7 +594,7 @@ export default function UploadCard() {
     <div className="w-full max-w-xl mx-auto bg-white/90 backdrop-blur-md rounded-2xl border border-slate-100 p-6 sm:p-8 shadow-xl shadow-slate-200/50">
       {/* File Upload Dropzone */}
       <div className="mb-6">
-        <label className="block text-sm font-bold text-slate-700 mb-2">셀카 사진 업로드</label>
+        <label className="block text-sm font-bold text-slate-700 mb-2">{t("uploadBoxTitle")}</label>
 
         <input
           type="file"
@@ -556,7 +629,7 @@ export default function UploadCard() {
                 <button
                   onClick={handleRemove}
                   className="absolute inset-0 bg-black/40 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-                  title="사진 삭제"
+                  title={t("removePhotoTitle")}
                 >
                   <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -568,7 +641,7 @@ export default function UploadCard() {
                 onClick={handleRemove}
                 className="text-xs font-bold text-rose-500 hover:text-rose-600 underline underline-offset-2"
               >
-                다른 사진으로 변경
+                {t("changePhoto")}
               </button>
             </div>
           ) : (
@@ -579,20 +652,20 @@ export default function UploadCard() {
                 </svg>
               </div>
               <p className="text-sm font-bold text-slate-800 mb-1">
-                기기에 저장된 사진 업로드
+                {t("uploadBoxClick")}
               </p>
               <p className="text-xs text-slate-400 mb-2">
-                여기를 클릭하거나 파일을 여기에 드래그하세요
+                {t("uploadBoxDrag")}
               </p>
               <p className="text-[11px] font-medium text-slate-400 bg-slate-50 px-2 py-0.5 rounded border border-slate-100">
-                PNG, JPG 파일 (최대 8MB)
+                {t("uploadBoxHint")}
               </p>
             </div>
           )}
         </div>
 
         {error && (
-          <div className="mt-2.5 flex items-center gap-1.5 text-xs font-bold text-rose-500 bg-rose-50/50 border border-rose-100 p-2.5 rounded-xl animate-shake">
+          <div className="mt-2.5 flex items-center gap-1.5 text-xs font-bold text-rose-500 bg-rose-50/50 border border-rose-100 p-2.5 rounded-xl">
             <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
             </svg>
@@ -604,18 +677,22 @@ export default function UploadCard() {
       {/* Category Tabs */}
       <div className="mb-4">
         <div className="flex items-center justify-between mb-3">
-          <label className="block text-sm font-bold text-slate-700">스타일 선택</label>
+          <label className="block text-sm font-bold text-slate-700">{t("styleCategoryLabel")}</label>
           <button
             onClick={pickRandomFunStyle}
             className="text-[11px] font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 border border-indigo-100 px-2.5 py-1 rounded-full transition-colors flex items-center gap-1"
-            title="컨셉 스타일 중 하나를 무작위로 골라 드려요"
           >
-            🎲 오늘의 랜덤 컨셉
+            {t("randomConceptBtn")}
           </button>
         </div>
         <div className="grid grid-cols-4 gap-1.5 bg-slate-100/70 p-1.5 rounded-2xl">
           {CATEGORIES.map((cat) => {
             const isActive = category === cat.id;
+            const catLabel =
+              cat.id === "business" ? t("catBusiness") :
+              cat.id === "id" ? t("catConcept") :
+              cat.id === "fun" ? t("catFun") : t("catCustom");
+
             return (
               <button
                 key={cat.id}
@@ -627,14 +704,11 @@ export default function UploadCard() {
                 }`}
               >
                 <span className="block text-base leading-none mb-1">{cat.emoji}</span>
-                <span className="block text-[11px] tracking-tight">{cat.label}</span>
+                <span className="block text-[11px] tracking-tight">{catLabel}</span>
               </button>
             );
           })}
         </div>
-        <p className="text-[11px] text-slate-400 font-medium mt-2 pl-1">
-          {CATEGORIES.find((c) => c.id === category)?.description}
-        </p>
       </div>
 
       {/* Style Picker or Custom Prompt */}
@@ -646,12 +720,12 @@ export default function UploadCard() {
               onChange={(e) => setCustomPrompt(e.target.value)}
               maxLength={500}
               rows={3}
-              placeholder="예) 우주비행사 슈트를 입고 은하수를 배경으로 / 반 고흐 유화 스타일의 초상화로 / 셜록 홈즈 느낌의 빈티지 탐정으로"
+              placeholder={t("customPlaceholder")}
               className="w-full rounded-2xl border-2 border-slate-100 bg-slate-50/40 p-4 text-sm text-slate-700 placeholder:text-slate-300 focus:border-indigo-500 focus:bg-white focus:outline-none transition-colors resize-none"
             />
             <div className="flex justify-between items-center mt-1.5 px-1">
               <p className="text-[11px] text-slate-400 font-medium">
-                얼굴은 그대로 유지하면서 원하는 컨셉을 자유롭게 설명해 보세요
+                {t("customHint")}
               </p>
               <span className="text-[11px] text-slate-300 font-bold">{customPrompt.length}/500</span>
             </div>
@@ -672,14 +746,14 @@ export default function UploadCard() {
                 >
                   <span className="text-2xl mb-1.5">{style.emoji}</span>
                   <span className="text-xs sm:text-[13px] font-bold tracking-tight mb-0.5 leading-tight">
-                    {style.label}
+                    {language === "en" ? style.labelEn : style.label}
                   </span>
                   <span
                     className={`text-[10px] font-medium leading-tight ${
                       isSelected ? "text-indigo-500/90" : "text-slate-400"
                     }`}
                   >
-                    {style.description}
+                    {language === "en" ? style.descriptionEn : style.description}
                   </span>
                 </div>
               );
@@ -688,10 +762,10 @@ export default function UploadCard() {
         )}
       </div>
 
-      {/* Background Color Picker (ID photos only) */}
+      {/* Background Color Picker */}
       {selectedStyle?.supportsBgColor && (
         <div className="mb-6">
-          <label className="block text-sm font-bold text-slate-700 mb-2.5">배경색 선택</label>
+          <label className="block text-sm font-bold text-slate-700 mb-2.5">{t("bgColorLabel")}</label>
           <div className="flex gap-2.5">
             {BG_COLORS.map((bg) => {
               const isSelected = bgColor === bg.id;
@@ -709,7 +783,7 @@ export default function UploadCard() {
                     className="w-4 h-4 rounded-full border border-slate-200 shadow-inner"
                     style={{ backgroundColor: bg.swatch }}
                   />
-                  {bg.label}
+                  {language === "en" ? bg.labelEn : bg.label}
                 </button>
               );
             })}
@@ -726,7 +800,7 @@ export default function UploadCard() {
         <span className="relative z-10 flex items-center gap-1.5">
           <span>
             {selectedStyle?.emoji ?? "✨"}{" "}
-            {selectedStyleId === "custom" ? "커스텀 스타일" : selectedStyle?.label} 생성하기
+            {selectedStyleId === "custom" ? t("customTitle") : (language === "en" ? selectedStyle?.labelEn : selectedStyle?.label)} {t("generateBtn")}
           </span>
           <svg className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
             <path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />

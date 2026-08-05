@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Noto_Sans_KR, Outfit } from "next/font/google";
 import { AuthProvider } from "./context/AuthContext";
+import { LanguageProvider } from "./context/LanguageContext";
+import Script from "next/script";
 import "./globals.css";
 
 const notoSansKr = Noto_Sans_KR({
@@ -16,9 +18,9 @@ const outfit = Outfit({
 });
 
 export const metadata: Metadata = {
-  title: "ProShot — 셀카 한 장으로 증명사진부터 컨셉 화보까지",
+  title: "ProShot — AI Photo Studio & Professional Headshots",
   description:
-    "스튜디오 예약 없이 5분 만에. 취업용 증명사진, 여권사진, 비즈니스 헤드샷, 아이돌 프로필, 커스텀 컨셉 화보까지 셀카 한 장으로 완성하고 인화용 시트로 바로 출력하세요.",
+    "Generate professional ID photos, passports, business headshots, and custom AI portraits in 5 minutes with auto print sheet formatting.",
 };
 
 export default function RootLayout({
@@ -28,12 +30,25 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ko">
+      <head>
+        {/* PayPal JS SDK Script (Sandbox Mode default) */}
+        <Script
+          src="https://www.paypal.com/sdk/js?client-id=test&currency=USD"
+          strategy="lazyOnload"
+        />
+        {/* Toss Payments JS SDK */}
+        <Script
+          src="https://js.tosspayments.com/v1/payment"
+          strategy="lazyOnload"
+        />
+      </head>
       <body
         className={`${notoSansKr.variable} ${outfit.variable} font-sans antialiased`}
       >
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider>
+          <LanguageProvider>{children}</LanguageProvider>
+        </AuthProvider>
       </body>
     </html>
   );
 }
-
