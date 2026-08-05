@@ -42,14 +42,14 @@ export default function Home() {
             {user ? (
               <div className="flex items-center gap-3">
                 <div className="flex items-center gap-2 bg-slate-100/80 px-3 py-1.5 rounded-full">
-                  {user.photoURL ? (
-                    <img src={user.photoURL} alt={user.displayName || "User"} className="w-6 h-6 rounded-full" />
+                  {user.user_metadata?.avatar_url ? (
+                    <img src={user.user_metadata.avatar_url} alt={user.user_metadata?.full_name || "User"} className="w-6 h-6 rounded-full" />
                   ) : (
                     <div className="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">
-                      {user.displayName?.[0] || "U"}
+                      {(user.user_metadata?.full_name?.[0] || user.email?.[0] || "U").toUpperCase()}
                     </div>
                   )}
-                  <span className="text-xs font-bold text-slate-700 hidden sm:inline">{user.displayName || user.email}</span>
+                  <span className="text-xs font-bold text-slate-700 hidden sm:inline">{user.user_metadata?.full_name || user.email}</span>
                 </div>
                 <button
                   onClick={logout}
