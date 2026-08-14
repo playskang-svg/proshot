@@ -12,13 +12,10 @@ import {
 import { PRINT_SIZES, generatePhotoSheet, type PrintSize } from "../lib/photoSheet";
 import CompareSlider from "./CompareSlider";
 import { useLanguage } from "../context/LanguageContext";
-import { applyWatermark } from "../lib/watermark";
-import PaymentModal from "./PaymentModal";
 
 interface ModelSuccessResult {
   success: true;
-  imageUrl: string; // original clean image
-  previewUrl?: string; // watermarked preview image
+  imageUrl: string;
   timeSec: string;
 }
 
@@ -69,14 +66,6 @@ export default function UploadCard() {
   const [usedStyleId, setUsedStyleId] = useState<string>("corporate");
   const [printSizeId, setPrintSizeId] = useState<string>(PRINT_SIZES[1].id);
   const [isSheetGenerating, setIsSheetGenerating] = useState(false);
-
-  // Payment State
-  const [isPaymentOpen, setIsPaymentOpen] = useState(false);
-  const [payTier, setPayTier] = useState<"lite" | "pro">("lite");
-  const [unlockedTiers, setUnlockedTiers] = useState<{ lite: boolean; pro: boolean }>({
-    lite: false,
-    pro: false,
-  });
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -214,22 +203,10 @@ export default function UploadCard() {
         throw new Error(data.error || "AI 이미지 생성 중 오류가 발생했습니다.");
       }
 
-      // Generate watermarked previews for both lite and pro
-      const liteRes = data.lite;
-      const proRes = data.pro;
-
-      if (liteRes.success) {
-        liteRes.previewUrl = await applyWatermark(liteRes.imageUrl, "PROSHOT PREVIEW");
-      }
-      if (proRes.success) {
-        proRes.previewUrl = await applyWatermark(proRes.imageUrl, "PROSHOT PREVIEW");
-      }
-
       setUsedStyleId(selectedStyleId);
-      setUnlockedTiers({ lite: false, pro: false });
       setResult({
-        lite: liteRes,
-        pro: proRes,
+        lite: data.lite,
+        pro: data.pro,
       });
     } catch (err: unknown) {
       console.error(err);
@@ -267,14 +244,6 @@ export default function UploadCard() {
     if (!result) return;
     const isProSuccess = result.pro.success;
     const isLiteSuccess = result.lite.success;
-    const targetTier: "lite" | "pro" = isProSuccess ? "pro" : "lite";
-    const isUnlocked = unlockedTiers[targetTier];
-
-    if (!isUnlocked) {
-      openUnlockModal(targetTier);
-      return;
-    }
-
     const best = isProSuccess ? result.pro : isLiteSuccess ? result.lite : null;
     if (!best) return;
 
@@ -295,30 +264,16 @@ export default function UploadCard() {
     }
   };
 
-  const openUnlockModal = (targetTier: "lite" | "pro") => {
-    setPayTier(targetTier);
-    setIsPaymentOpen(true);
-  };
-
-  const handlePaymentSuccess = () => {
-    setUnlockedTiers((prev) => ({
-      ...prev,
-      [payTier]: true,
-    }));
-  };
-
   const resetAll = () => {
     setSelfieBase64(null);
     setFileName(null);
     setResult(null);
     setError(null);
-    setUnlockedTiers({ lite: false, pro: false });
   };
 
   const resetForNewStyle = () => {
     setResult(null);
     setError(null);
-    setUnlockedTiers({ lite: false, pro: false });
   };
 
   // ─────────────────────────── 1. Loading View ───────────────────────────
@@ -360,11 +315,11 @@ export default function UploadCard() {
           <p className="text-xs text-slate-500 mt-1">{t("resultSub")}</p>
         </div>
 
-        {/* Watermark Notice Banner */}
-        <div className="mb-6 bg-gradient-to-r from-amber-500/10 via-indigo-500/10 to-purple-500/10 border border-amber-200/80 p-3.5 rounded-2xl flex items-center justify-between text-xs font-bold text-slate-700">
+        {/* Free Download Notice Banner */}
+        <div className="mb-6 bg-gradient-to-r from-emerald-500/10 via-indigo-500/10 to-purple-500/10 border border-emerald-200/80 p-3.5 rounded-2xl flex items-center justify-between text-xs font-bold text-slate-700">
           <div className="flex items-center gap-2">
-            <span className="text-base">🔒</span>
-            <span>{t("watermarkNotice")}</span>
+            <span className="text-base">✨</span>
+            <span>{t("freeDownloadNotice")}</span>
           </div>
         </div>
 
@@ -378,7 +333,6 @@ export default function UploadCard() {
               nameClass: "text-indigo-700 bg-indigo-50",
               cost: t("litePrice"),
               costClass: "text-emerald-600",
-              isUnlocked: unlockedTiers.lite,
             },
             {
               key: "pro" as const,
@@ -388,12 +342,9 @@ export default function UploadCard() {
               nameClass: "text-violet-700 bg-violet-50",
               cost: t("proPrice"),
               costClass: "text-indigo-600",
-              isUnlocked: unlockedTiers.pro,
             },
           ].map((card) => {
-            const displayUrl = card.isUnlocked
-              ? (card.data as ModelSuccessResult).imageUrl
-              : ((card.data as ModelSuccessResult).previewUrl || (card.data as ModelSuccessResult).imageUrl);
+            const displayUrl = (card.data as ModelSuccessResult).imageUrl;
 
             return (
               <div
@@ -416,11 +367,6 @@ export default function UploadCard() {
                         alt={`${card.name} 결과`}
                         className="w-full h-full object-cover"
                       />
-                      {!card.isUnlocked && (
-                        <div className="absolute top-2 right-2 bg-slate-900/80 backdrop-blur-sm text-white text-[10px] font-extrabold px-2.5 py-1 rounded-full shadow">
-                          🔒 PREVIEW
-                        </div>
-                      )}
                     </div>
 
                     <div className="w-full grid grid-cols-2 gap-2 text-center mb-5">
@@ -435,25 +381,16 @@ export default function UploadCard() {
                     </div>
 
                     <div className="w-full flex gap-2">
-                      {card.isUnlocked ? (
-                        <a
-                          href={card.data.imageUrl}
-                          download={`proshot_${card.key}_${usedStyleId}.png`}
-                          className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-3 px-4 rounded-xl text-center flex items-center justify-center gap-1.5 transition-colors shadow-md shadow-emerald-600/10"
-                        >
-                          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                          </svg>
-                          {t("unlockedBtn")}
-                        </a>
-                      ) : (
-                        <button
-                          onClick={() => openUnlockModal(card.key)}
-                          className="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold py-3 px-4 rounded-xl text-center flex items-center justify-center gap-1.5 transition-all shadow-md shadow-indigo-600/15 active:scale-[0.98]"
-                        >
-                          {t("unlockBtn")}
-                        </button>
-                      )}
+                      <a
+                        href={card.data.imageUrl}
+                        download={`proshot_${card.key}_${usedStyleId}.png`}
+                        className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-3 px-4 rounded-xl text-center flex items-center justify-center gap-1.5 transition-colors shadow-md shadow-emerald-600/10"
+                      >
+                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        {t("downloadBtn")}
+                      </a>
                       <button
                         onClick={() => card.data.success && handleShare(displayUrl, usedLabel)}
                         className="bg-white border border-slate-200 hover:border-indigo-300 hover:text-indigo-600 text-slate-600 text-xs font-bold py-3 px-4 rounded-xl flex items-center justify-center gap-1.5 transition-colors"
@@ -494,13 +431,7 @@ export default function UploadCard() {
             <div className="max-w-[320px] mx-auto">
               <CompareSlider
                 beforeSrc={selfieBase64}
-                afterSrc={
-                  (unlockedTiers.pro && result.pro.success)
-                    ? result.pro.imageUrl
-                    : (unlockedTiers.lite && result.lite.success)
-                    ? result.lite.imageUrl
-                    : (bestResult.previewUrl || bestResult.imageUrl)
-                }
+                afterSrc={bestResult.imageUrl}
                 beforeLabel={t("beforeLabel")}
                 afterLabel={usedLabel}
               />
@@ -553,7 +484,7 @@ export default function UploadCard() {
                     <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
                     </svg>
-                    {(unlockedTiers.pro || unlockedTiers.lite) ? t("sheetDownloadBtn") : (language === "en" ? "🔒 Pay to Download Sheet" : "🔒 결제 후 시트 다운로드")}
+                    {t("sheetDownloadBtn")}
                   </>
                 )}
               </button>
@@ -576,15 +507,6 @@ export default function UploadCard() {
             {t("resetAllBtn")}
           </button>
         </div>
-
-        {/* Payment Modal */}
-        <PaymentModal
-          isOpen={isPaymentOpen}
-          onClose={() => setIsPaymentOpen(false)}
-          onSuccess={handlePaymentSuccess}
-          tier={payTier}
-          setTier={setPayTier}
-        />
       </div>
     );
   }

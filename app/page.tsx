@@ -1,28 +1,18 @@
 "use client";
 
-import { useState } from "react";
 import Image from "next/image";
 import UploadCard from "./components/UploadCard";
-import PaymentModal from "./components/PaymentModal";
 import { CATEGORIES, STYLES } from "./lib/styles";
 import { useLanguage } from "./context/LanguageContext";
 
 export default function Home() {
   const { t, language, toggleLanguage } = useLanguage();
 
-  const [isPaymentOpen, setIsPaymentOpen] = useState(false);
-  const [payTier, setPayTier] = useState<"lite" | "pro">("lite");
-
   const scrollToUpload = () => {
     const element = document.getElementById("upload-section");
     if (element) {
       element.scrollIntoView({ behavior: "smooth" });
     }
-  };
-
-  const openPaymentModal = (tier: "lite" | "pro") => {
-    setPayTier(tier);
-    setIsPaymentOpen(true);
   };
 
   return (
@@ -47,7 +37,6 @@ export default function Home() {
           <nav className="hidden md:flex items-center gap-8 text-sm font-semibold text-slate-600">
             <a href="#how-it-works" className="hover:text-indigo-600 transition-colors">{t("navHowItWorks")}</a>
             <a href="#showcase" className="hover:text-indigo-600 transition-colors">{t("navGallery")}</a>
-            <a href="#pricing" className="hover:text-indigo-600 transition-colors font-bold text-indigo-600">{t("navPricing")} 💳</a>
           </nav>
           <div className="flex items-center gap-3">
             {/* Language Switcher Button */}
@@ -198,86 +187,6 @@ export default function Home() {
           </p>
         </div>
         <UploadCard />
-      </section>
-
-      {/* Pricing & Checkout Section */}
-      <section id="pricing" className="py-20 px-6 bg-slate-100/40 border-y border-slate-100 scroll-mt-20">
-        <div className="max-w-5xl mx-auto">
-          <div className="text-center mb-16">
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-indigo-50 text-indigo-600 border border-indigo-100 mb-3 shadow-sm">
-              💳 PRICING & PAYMENT
-            </span>
-            <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 mb-4 sm:text-4xl">
-              {t("pricingTitle")}
-            </h2>
-            <p className="text-slate-500 max-w-xl mx-auto font-medium">
-              {t("pricingSub")}
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-8 max-w-3xl mx-auto">
-            {/* Flash Lite Plan */}
-            <div className="bg-white rounded-3xl border border-slate-200/80 p-8 shadow-sm hover:shadow-xl hover:border-indigo-200 transition-all flex flex-col justify-between">
-              <div>
-                <div className="flex justify-between items-center mb-4">
-                  <span className="text-xs font-extrabold text-indigo-700 bg-indigo-50 px-3 py-1 rounded-full">
-                    Flash Lite
-                  </span>
-                  <span className="text-xs font-bold text-slate-400">Digital Use</span>
-                </div>
-                <h3 className="text-xl font-bold text-slate-900 mb-2">{t("pricingLiteTitle")}</h3>
-                <p className="text-xs text-slate-500 mb-6">{t("pricingLiteDesc")}</p>
-                <div className="mb-6 flex items-baseline gap-2">
-                  <span className="text-4xl font-black text-slate-900">{t("pricingLitePrice")}</span>
-                  <span className="text-sm font-bold text-slate-400">({t("pricingLiteUsd")})</span>
-                </div>
-                <ul className="space-y-3 text-xs font-bold text-slate-600 mb-8 border-t border-slate-100 pt-6">
-                  <li className="flex items-center gap-2">{t("pricingLiteFeat1")}</li>
-                  <li className="flex items-center gap-2">{t("pricingLiteFeat2")}</li>
-                  <li className="flex items-center gap-2">{t("pricingLiteFeat3")}</li>
-                </ul>
-              </div>
-              <button
-                onClick={() => openPaymentModal("lite")}
-                className="w-full bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm py-4 px-6 rounded-2xl transition-all shadow-md active:scale-[0.98]"
-              >
-                💳 {t("buyNowBtn")} (990원)
-              </button>
-            </div>
-
-            {/* Studio Pro Plan */}
-            <div className="bg-gradient-to-b from-indigo-50/50 via-white to-white rounded-3xl border-2 border-indigo-600 p-8 shadow-xl relative flex flex-col justify-between">
-              <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-indigo-600 text-white text-[11px] font-extrabold px-4 py-1 rounded-full uppercase tracking-wider shadow">
-                MOST POPULAR ★
-              </div>
-              <div>
-                <div className="flex justify-between items-center mb-4 mt-1">
-                  <span className="text-xs font-extrabold text-violet-700 bg-violet-50 px-3 py-1 rounded-full">
-                    Studio Pro ✨
-                  </span>
-                  <span className="text-xs font-bold text-indigo-600">2K High-Res Print</span>
-                </div>
-                <h3 className="text-xl font-bold text-slate-900 mb-2">{t("pricingProTitle")}</h3>
-                <p className="text-xs text-slate-500 mb-6">{t("pricingProDesc")}</p>
-                <div className="mb-6 flex items-baseline gap-2">
-                  <span className="text-4xl font-black text-indigo-600">{t("pricingProPrice")}</span>
-                  <span className="text-sm font-bold text-slate-400">({t("pricingProUsd")})</span>
-                </div>
-                <ul className="space-y-3 text-xs font-bold text-slate-600 mb-8 border-t border-slate-100 pt-6">
-                  <li className="flex items-center gap-2">{t("pricingProFeat1")}</li>
-                  <li className="flex items-center gap-2">{t("pricingProFeat2")}</li>
-                  <li className="flex items-center gap-2">{t("pricingProFeat3")}</li>
-                </ul>
-              </div>
-              <button
-                onClick={() => openPaymentModal("pro")}
-                className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm py-4 px-6 rounded-2xl transition-all shadow-lg shadow-indigo-600/20 active:scale-[0.98]"
-              >
-                💳 {t("buyNowBtn")} (2,000원)
-              </button>
-            </div>
-          </div>
-        </div>
       </section>
 
       {/* How It Works Section */}
@@ -451,15 +360,6 @@ export default function Home() {
           </div>
         </div>
       </footer>
-
-      {/* Payment Modal */}
-      <PaymentModal
-        isOpen={isPaymentOpen}
-        onClose={() => setIsPaymentOpen(false)}
-        onSuccess={() => alert(language === "kr" ? "결제가 완료되었습니다! 원하시는 스타일로 AI 사진을 생성해 보세요." : "Payment completed! Upload your photo and generate headshots.")}
-        tier={payTier}
-        setTier={setPayTier}
-      />
 
     </div>
   );

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Noto_Sans_KR, Outfit } from "next/font/google";
 import { AuthProvider } from "./context/AuthContext";
 import { LanguageProvider } from "./context/LanguageContext";
-import Script from "next/script";
 import "./globals.css";
 
 const notoSansKr = Noto_Sans_KR({
@@ -30,18 +29,6 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ko">
-      <head>
-        {/* PayPal JS SDK Script (Sandbox Mode default) */}
-        <Script
-          src="https://www.paypal.com/sdk/js?client-id=test&currency=USD"
-          strategy="lazyOnload"
-        />
-        {/* Toss Payments JS SDK */}
-        <Script
-          src="https://js.tosspayments.com/v1/payment"
-          strategy="lazyOnload"
-        />
-      </head>
       <body
         className={`${notoSansKr.variable} ${outfit.variable} font-sans antialiased`}
       >

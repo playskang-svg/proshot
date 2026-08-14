@@ -6,7 +6,6 @@ export const translations = {
     appTitle: "ProShot",
     navHowItWorks: "이용 방법",
     navGallery: "스타일 갤러리",
-    navPricing: "요금 안내",
     loginGoogle: "Google 로그인",
     logout: "로그아웃",
     start: "시작하기",
@@ -19,7 +18,7 @@ export const translations = {
     heroSub: "취업용 증명사진, 여권사진, 비즈니스 헤드샷, 아이돌 프로필, 나만의 커스텀 컨셉까지 — 스튜디오 예약 없이 5분 만에",
     printSheetChip: "🖨️ 인화용 시트 자동 생성",
     ctaHero: "내 헤드샷 만들기",
-    heroSubTag: "12가지 스타일 + 커스텀 · 장당 990원부터 · 5분 내 고화질 완성",
+    heroSubTag: "12가지 스타일 + 커스텀 · 100% 무료 다운로드 · 5분 내 고화질 완성",
     beforeLabel: "Before: 일상 셀카",
     afterLabel: "After: AI 프로필 헤드샷",
 
@@ -37,25 +36,6 @@ export const translations = {
 
     showcaseTitle: "12가지 스타일 + 나만의 커스텀",
     showcaseSub: "이력서·여권부터 아이돌 프로필, 90년대 졸업앨범까지 — 원하는 컨셉은 직접 글로 만들 수도 있어요",
-
-    // Pricing Section
-    pricingTitle: "투명하고 합리적인 요금제",
-    pricingSub: "사진관 대비 95% 저렴한 비용으로 고해상도 AI 헤드샷과 인화지 시트를 소장하세요",
-    pricingLiteTitle: "가성비 Flash Lite",
-    pricingLitePrice: "990원",
-    pricingLiteUsd: "$0.75 USD",
-    pricingLiteDesc: "빠른 렌더링 · 디지털 이력서 및 소셜 프로필용",
-    pricingLiteFeat1: "✨ 고화질 AI 프로필 1장 생성",
-    pricingLiteFeat2: "🔒 워터마크 없는 원본 다운로드",
-    pricingLiteFeat3: "⚡ 10초 초고속 생성",
-    pricingProTitle: "고품격 Studio Pro ✨",
-    pricingProPrice: "2,000원",
-    pricingProUsd: "$1.50 USD",
-    pricingProDesc: "최고 해상도 · 사진관 인화출력용 전문 화보",
-    pricingProFeat1: "🌟 2K 스튜디오 최고화질 생성",
-    pricingProFeat2: "🖨️ 4×6 규격 인화 시트 무료 제공",
-    pricingProFeat3: "🎨 배경색 자유 변경 지원",
-    buyNowBtn: "결제하고 이용하기",
 
     // Upload Card
     uploadBoxTitle: "셀카 사진 업로드",
@@ -91,17 +71,15 @@ export const translations = {
 
     // Results & Previews
     resultTitle: "가성비 모델 vs 고품격 모델",
-    resultSub: "화질, 생성 속도, 장당 단가를 직접 비교해 보세요",
-    watermarkNotice: "🔒 미리보기 이미지입니다. 990원 / 2,000원에 워터마크 없는 원본 고화질 이미지를 즉시 받으실 수 있습니다.",
-    watermarkBadge: "ProShot Preview",
+    resultSub: "화질과 생성 속도를 직접 비교해 보세요",
+    freeDownloadNotice: "✨ 워터마크 없는 고화질 원본 이미지를 무료로 다운로드할 수 있어요.",
     liteTag: "Nano Banana 2 Lite · 초저지연",
     proTag: "고화질 전문 화보",
     timeCost: "⚡ 소요 시간",
-    priceCost: "💰 원본 다운로드 가격",
-    litePrice: "990원 ($0.75)",
-    proPrice: "2,000원 ($1.50)",
-    unlockBtn: "🔒 결제하고 원본 다운로드",
-    unlockedBtn: "📥 원본 다운로드 (결제완료)",
+    priceCost: "💰 다운로드 가격",
+    litePrice: "무료",
+    proPrice: "무료",
+    downloadBtn: "📥 원본 다운로드",
     shareBtn: "공유",
     compareTitle: "비포 · 애프터 비교",
     compareSub: "가운데 핸들을 좌우로 움직여 보세요",
@@ -114,24 +92,6 @@ export const translations = {
     // Actions
     retryStyleBtn: "🎨 같은 사진으로 다른 스타일 만들기",
     resetAllBtn: "새 사진으로 시작",
-
-    // Payment Modal
-    paymentModalTitle: "고해상도 원본 이미지 다운로드 결제",
-    paymentModalSub: "워터마크가 완전히 제거된 인쇄용 초고화질 이미지를 즉시 받으세요.",
-    chooseOption: "다운로드 플랜 선택",
-    optionLiteTitle: "가성비 (Flash Lite)",
-    optionLiteDesc: "빠른 렌더링 · 이력서 및 소셜 프로필용",
-    optionLitePrice: "₩990 / $0.75",
-    optionProTitle: "고화질 (Pro 화보)",
-    optionProDesc: "최고 해상도 · 출력 인화용 스튜디오 화보",
-    optionProPrice: "₩2,000 / $1.50",
-    payMethodTitle: "결제 수단 선택",
-    payMethodDomestic: "🇰🇷 국내 결제 (카드 / 카카오페이 / 토스)",
-    payMethodGlobal: "💳 PayPal 결제 (신용카드 / 계좌)",
-    btnPayToss: "토스 / 카카오 / 카드로 990원 결제",
-    btnPayTossPro: "토스 / 카카오 / 카드로 2,000원 결제",
-    paySuccessNotice: "결제가 정상 승인되었습니다! 원본 고화질 이미지를 다운로드하실 수 있습니다.",
-    close: "닫기",
 
     // Showcase Cards
     womanShowcaseTag: "이력서 및 포트폴리오",
@@ -153,7 +113,6 @@ export const translations = {
     appTitle: "ProShot",
     navHowItWorks: "How It Works",
     navGallery: "Style Gallery",
-    navPricing: "Pricing",
     loginGoogle: "Google Sign In",
     logout: "Log Out",
     start: "Get Started",
@@ -166,7 +125,7 @@ export const translations = {
     heroSub: "Job application ID photos, passports, business headshots, idol portraits, & custom concepts — without studio appointments in just 5 minutes.",
     printSheetChip: "🖨️ Auto Print Sheet Generator",
     ctaHero: "Create My Headshot",
-    heroSubTag: "12+ Styles + Custom · From $0.75 USD (₩990) · High-Res in 5 Minutes",
+    heroSubTag: "12+ Styles + Custom · 100% Free Download · High-Res in 5 Minutes",
     beforeLabel: "Before: Everyday Selfie",
     afterLabel: "After: AI Headshot Portrait",
 
@@ -185,25 +144,6 @@ export const translations = {
 
     showcaseTitle: "12+ Styles + Custom Prompts",
     showcaseSub: "From resume photos & passports to Y2K vintage — describe any concept in words.",
-
-    // Pricing Section
-    pricingTitle: "Simple & Affordable Pricing",
-    pricingSub: "Save 95% compared to traditional photo studio appointments with high-res digital downloads.",
-    pricingLiteTitle: "Flash Lite Tier",
-    pricingLitePrice: "$0.75 USD",
-    pricingLiteUsd: "₩990 KRW",
-    pricingLiteDesc: "Fast rendering · Ideal for digital resumes & social profiles",
-    pricingLiteFeat1: "✨ 1 High-Resolution AI Portrait",
-    pricingLiteFeat2: "🔒 Unwatermarked Clean Download",
-    pricingLiteFeat3: "⚡ 10-Second Fast Generation",
-    pricingProTitle: "Studio Pro Tier ✨",
-    pricingProPrice: "$1.50 USD",
-    pricingProUsd: "₩2,000 KRW",
-    pricingProDesc: "Maximum resolution · Studio quality for printing & passports",
-    pricingProFeat1: "🌟 2K Maximum Resolution Output",
-    pricingProFeat2: "🖨️ Free 4×6 Print Sheet Included",
-    pricingProFeat3: "🎨 Custom Background Color Selection",
-    buyNowBtn: "Pay & Get Started",
 
     // Upload Card
     uploadBoxTitle: "Upload Selfie Photo",
@@ -239,17 +179,15 @@ export const translations = {
 
     // Results & Previews
     resultTitle: "Lite Model vs Pro Studio Model",
-    resultSub: "Compare image quality, generation speed, and cost side by side",
-    watermarkNotice: "🔒 Watermarked Preview. Unlock clean high-resolution original image for $0.75 / $1.50 USD.",
-    watermarkBadge: "ProShot Preview",
+    resultSub: "Compare image quality and generation speed side by side",
+    freeDownloadNotice: "✨ Download the high-resolution original — free, no watermark.",
     liteTag: "Nano Banana 2 Lite · Ultra Fast",
     proTag: "Pro Studio Quality",
     timeCost: "⚡ Time Elapsed",
-    priceCost: "💰 Original Download Price",
-    litePrice: "$0.75 USD (₩990)",
-    proPrice: "$1.50 USD (₩2,000)",
-    unlockBtn: "🔒 Pay & Unlock Original",
-    unlockedBtn: "📥 Download Original (Paid)",
+    priceCost: "💰 Download Price",
+    litePrice: "Free",
+    proPrice: "Free",
+    downloadBtn: "📥 Download Original",
     shareBtn: "Share",
     compareTitle: "Before & After Comparison",
     compareSub: "Drag the slider handle left and right",
@@ -262,24 +200,6 @@ export const translations = {
     // Actions
     retryStyleBtn: "🎨 Try Another Style with Same Photo",
     resetAllBtn: "Start with New Photo",
-
-    // Payment Modal
-    paymentModalTitle: "Download High-Resolution Original",
-    paymentModalSub: "Instantly unlock the full unwatermarked print-ready original image.",
-    chooseOption: "Choose Download Tier",
-    optionLiteTitle: "Flash Lite Tier",
-    optionLiteDesc: "Fast rendering · Ideal for digital resumes & social profiles",
-    optionLitePrice: "$0.75 USD (₩990)",
-    optionProTitle: "Pro Studio Tier",
-    optionProDesc: "Maximum resolution · Studio quality for printing & passports",
-    optionProPrice: "$1.50 USD (₩2,000)",
-    payMethodTitle: "Select Payment Gateway",
-    payMethodDomestic: "🇰🇷 Korean PG (Card / KakaoPay / Toss)",
-    payMethodGlobal: "💳 PayPal Payment (Credit Card / Account)",
-    btnPayToss: "Pay ₩990 via Toss / KakaoPay / Card",
-    btnPayTossPro: "Pay ₩2,000 via Toss / KakaoPay / Card",
-    paySuccessNotice: "Payment approved! You can now download your clean high-res image.",
-    close: "Close",
 
     // Showcase Cards
     womanShowcaseTag: "Resume & Portfolio",
