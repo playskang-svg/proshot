@@ -29,8 +29,10 @@ To learn more about Next.js, take a look at the following resources:
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
-## Deploy on Vercel
+## 배포 (Cloudflare Workers)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+proshot.adbles.com 은 Cloudflare Workers(워커 `proshot-adbles`, adbles.com Cloudflare 계정)에서 돈다. 2026-12-17 Vercel 에서 옮겼다.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. `npm run build`  (next.config.mjs 의 `output: "export"` 로 `out/` 정적 파일 생성)
+2. `npx wrangler deploy`  (`wrangler.jsonc`: 정적 파일 + `worker/index.ts`)
+3. AI 생성 API(`/api/generate`)는 `worker/generate.ts`. 비밀값은 `npx wrangler secret put GEMINI_API_KEY` 로만 넣는다(로컬 시험은 `.dev.vars`, 저장소에 올리지 않음).

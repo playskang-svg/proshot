@@ -1,9 +1,21 @@
-import { NextRequest, NextResponse } from "next/server";
+// Cloudflare Workers 용 AI 헤드샷 생성 API (예전 app/api/generate/route.ts 를 옮김, 2026-12-17 Vercel 제거)
+// 비밀값: GEMINI_API_KEY (wrangler secret put GEMINI_API_KEY)
 import { GoogleGenAI } from "@google/genai";
-import { buildPrompt, getStyle, type BgColor } from "../../lib/styles";
+import { buildPrompt, getStyle, type BgColor } from "../app/lib/styles";
 
-export const runtime = "nodejs";
-export const maxDuration = 60;
+export interface Env {
+  GEMINI_API_KEY?: string;
+  ASSETS: { fetch: (req: Request) => Promise<Response> };
+}
+
+const NextResponse = {
+  json(data: unknown, init?: { status?: number }) {
+    return new Response(JSON.stringify(data), {
+      status: init?.status ?? 200,
+      headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+    });
+  },
+};
 
 interface ModelSuccessResult {
   success: true;
@@ -29,7 +41,7 @@ function toUserMessage(err: unknown, fallback: string): string {
   return fallback;
 }
 
-export async function POST(req: NextRequest) {
+export async function handleGenerate(req: Request, env: Env): Promise<Response> {
   try {
     const body = await req.json();
     const imageBase64: string | undefined = body.imageBase64;
@@ -65,7 +77,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = env.GEMINI_API_KEY;
     if (!apiKey) {
       return NextResponse.json(
         { error: "서버 설정 오류: API 키가 구성되지 않았습니다." },
